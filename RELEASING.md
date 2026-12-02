@@ -162,6 +162,16 @@ reports this — the only tell is the hashrate — and a device was found sittin
 slow for its entire 48-day uptime because of it. Compare against the known good
 rate before and after.
 
+**One restart is not always enough.** On 2026-12-01 `.144` was given the
+explicit restart (confirmed via `lastResetReason`) and still sat flat at 74.8%
+of nominal across 5 minutes; a second restart took it to 98%. Restart, then
+**check the hashrate against nominal and restart again if it is still low**.
+`chipsDetected` is the cheap check on a multi-chip board (4/4 vs 3/4 on the
+Quad) but cannot discriminate on a single-ASIC NerdAxe, where a slow-but-present
+chip still reads 1/1. Note also that `coreVoltageActual` swings ~35 mV sample to
+sample, so a small difference across an update is ADC noise, not a changed
+voltage path; power rising while hashrate falls is the droop signature.
+
 **On BitAxe, restart after flashing `www.bin` too, or the dashboard will lie.**
 `axeOSVersion` is read from `/version.txt` inside the www partition exactly once,
 during startup (`main/system.c`). `OTAWWW` does not reboot, so a device flashed
