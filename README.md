@@ -38,7 +38,7 @@ the BitAxe and NerdAxe device families.
 > the cleaner, lower-risk path. Reserve the full flash below for a **fresh device or recovery**.
 > (NerdAxe uses a compile-time board target, so full flash is fine for it.)
 
-- **Fresh device / recovery — hosted [Web Flasher](https://serpentxsf.github.io/Dual-Pool-Mining-NerdAxe-BitAxe/)**
+- **Fresh device / recovery — hosted [Web Flasher](https://decentralized-mining.gitlab.io/Dual-Pool-Mining-NerdAxe-BitAxe/)**
   (Chrome/Edge, nothing to install): open the page, pick your device — **BitAxe**,
   **NerdAxe** (BM1366), or **NerdAxe Gamma** (BM1370) — plug the miner in with a USB-C
   **data** cable, and click **Connect & Flash**. It flashes the factory image straight from
