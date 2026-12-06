@@ -5,7 +5,7 @@ dual-pool mining**, a **custom Pool Password** field, and **per-pool failover** 
 the BitAxe and NerdAxe device families.
 
 > **Not NerdQAxe.** The NerdQAxe++ is a different device (4× BM1370) with its own
-> [NerdQAxe-Quad-Miner](https://github.com/SerpentXSF/NerdQAxe-Quad-Miner) repo and
+> [NerdQAxe-Quad-Miner](https://gitlab.com/decentralized-mining/NerdQAxe-Quad-Miner) repo and
 > native/4-pool dual mining — it is intentionally out of scope here.
 
 > **Maintaining this / taking upstream updates:** see [MAINTENANCE.md](MAINTENANCE.md).
@@ -96,7 +96,7 @@ dual-pool mining (Pool Mode = Dual + Pool Balance slider) and per-pool custom pa
 natively** — no code changes were required. See
 [NerdAxe-ESP-Miner/DUAL_MINING_NOTES.md](NerdAxe-ESP-Miner/DUAL_MINING_NOTES.md).
 (That fork can also target NerdQAxe boards, but the NerdQAxe++ is out of scope here — it
-has its own [NerdQAxe-Quad-Miner](https://github.com/SerpentXSF/NerdQAxe-Quad-Miner) repo.)
+has its own [NerdQAxe-Quad-Miner](https://gitlab.com/decentralized-mining/NerdQAxe-Quad-Miner) repo.)
 
 ## How dual mining works (BitAxe implementation)
 

@@ -6,7 +6,7 @@
     {
       "chipFamily": "ESP32-S3",
       "parts": [
-        { "path": "https://raw.githubusercontent.com/SerpentXSF/Dual-Pool-Mining-NerdAxe-BitAxe/89e77245f9f176c15960c97674c26e86fd4e3317/Firmware-Binaries/NerdAxe/esp-miner-factory-nerdaxegamma.bin", "offset": 0 }
+        { "path": "https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/raw/89e77245f9f176c15960c97674c26e86fd4e3317/Firmware-Binaries/NerdAxe/esp-miner-factory-nerdaxegamma.bin", "offset": 0 }
       ]
     }
   ]
