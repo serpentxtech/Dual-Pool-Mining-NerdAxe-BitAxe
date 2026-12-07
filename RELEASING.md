@@ -10,8 +10,8 @@ There are two version files and they move independently:
 
 | file | firmware | current line |
 |---|---|---|
-| `BitAxe-ESP-Miner/version.txt` | BitAxe (AxeOS) | `SerpentX-DualPool-1.9` |
-| `NerdAxe-ESP-Miner/version.txt` | NerdAxe (NerdOS) | `SerpentX-DualPool-1.6` |
+| `BitAxe-ESP-Miner/version.txt` | BitAxe (AxeOS) | `SerpentX-DualPool-1.12` |
+| `NerdAxe-ESP-Miner/version.txt` | NerdAxe (NerdOS) | `SerpentX-DualPool-1.12` |
 
 Bump in the same commit as the code. Shipping changed code under a version
 string that already shipped makes field reports impossible to interpret, and it
@@ -137,8 +137,12 @@ older build must update the firmware first or rename the file by hand.
 
 ## 5. Publish
 
+Create the release with **no assets attached** -- they go in the package registry
+instead, for the reason given below, and attaching them here would also claim the
+asset-link names you need:
+
 ```bash
-glab release create <tag> <assets...> \
+glab release create <tag> \
   --repo decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe \
   --ref <full-40-char-sha> --name "..." --notes-file notes.md
 ```
@@ -161,6 +165,11 @@ device refuses.
 only place the device trusts:
 
     https://gitlab.com/api/v4/projects/<id>/packages/generic/firmware/<ver>/<file>
+
+`<ver>` is **the tag with its prefix stripped**, not the tag itself:
+`SerpentX-DualPool-1.12` is published under `1.12`. (The Quad repo's `v0.1.11`
+likewise goes under `0.1.11`.) Using the full tag 404s on download, and the pages
+job refuses the link because the version segment is not numeric.
 
 Attaching a file with `glab release create <tag> file.bin` is *not* enough. That
 puts it in the project upload area and links it as
@@ -194,7 +203,7 @@ user who downloads them into one directory can run `sha256sum -c SHA256SUMS`:
 
 ```bash
 cd <staging-dir>
-sha256sum -b esp-miner*.bin www*.bin | sort -k2 > SHA256SUMS
+sha256sum -b esp-miner*.bin www*.bin | LC_ALL=C sort -k2 > SHA256SUMS
 ```
 
 Then upload and link it exactly like the binaries. Three things matter:
@@ -208,18 +217,34 @@ Then upload and link it exactly like the binaries. Three things matter:
 - **`StayOpen-Miner-Firmware` uses the same format**, so one `sha256sum -c`
   habit works across the group.
 
-The pages job reads this asset and verifies every factory image against it
-before building the site, so a corrupted or swapped upload cannot reach the
-flasher. It is optional there: a release without `SHA256SUMS` logs that it is
-skipping the check, which is what keeps 1.12 and earlier building.
+The pages job reads this asset and verifies every factory image against it before
+building the site. **It is required, not optional.** All four published releases were
+backfilled, so a release without a fetchable `SHA256SUMS` now fails the job instead
+of deploying unverified images. Treating a fetch error as "no sums" would have meant
+that a transient 5xx, or deleting just that one asset link, silently turned
+verification off.
+
+Be precise about what this buys. It catches corruption in transit and a stale-build
+mix-up. It does **not** stop someone who can already write this registry, because the
+sums file lives there too. And it says nothing about whether the binaries are what the
+tag claims -- checksums prove bytes, not provenance. `SerpentX-DualPool-1.11` is the
+worked example: its checksums are all correct, and its NerdAxe images are 1.7 builds.
+The job's separate identity check covers that by requiring the tag string to appear
+inside each image.
 
 ## 6. Refresh the web flasher
 
 The flasher at <https://decentralized-mining.gitlab.io/Dual-Pool-Mining-NerdAxe-BitAxe/>
 serves the factory images the **newest release** links, fetched from the package
 registry by the `pages` job at build time. Nothing is committed per release, and
-the job rewrites each manifest's `version` to the release tag, so the page can
-never claim a version it is not serving.
+the job rewrites each manifest's `version` to the release tag, so the page cannot
+name a release it did not fetch.
+
+One caveat on that. Pages sends `Cache-Control: max-age=600`, and the firmware URL
+has no version in it, so for up to ten minutes after a deploy a browser can pair a
+freshly fetched manifest with a cached older image. Tell anyone re-flashing straight
+after a release to hard-refresh, which the README already says. Putting the tag in
+the path (`firmware/<tag>/...`) would remove the window altogether.
 
 It does mean the site is a pipeline behind. Publishing a release does not start
 one, and the version bump commit's pipeline ran *before* the release existed, so
@@ -229,17 +254,26 @@ it picked up the previous release. Trigger a pipeline once the release is up:
 glab api --method POST "projects/<id>/pipeline" -f ref=main
 ```
 
-The job refuses any asset link outside
-`https://gitlab.com/api/v4/projects/<id>/packages/generic/firmware/`, for the
-same reason the device-side allowlist does: Pages would be serving a stranger's
-upload from our own origin. It also checks each image against the release's
-`SHA256SUMS` when one is published. A release whose links are missing or point elsewhere
-fails the job rather than publishing a stale or untrusted site, and the previous
-deploy stays up.
+The job accepts an asset only from
+`https://gitlab.com/api/v4/projects/<id>/packages/generic/firmware/<ver>/<name>`, for
+the same reason the device-side allowlist exists: Pages would otherwise serve a
+stranger's upload from our own origin. A prefix test alone is **not** enough, because
+curl resolves `../` before sending -- a link of the form
+`.../firmware/../../../-/project/<id>/uploads/<hash>/x.bin` starts with the prefix and
+still fetches from the uploads area. So the job requires the tail after the prefix to
+be exactly `<numeric version>/<the asset name it asked for>`, rejects dot segments,
+percent escapes, queries and fragments, and runs curl with `--path-as-is
+--max-redirs 0` so neither the path nor the `JOB-TOKEN` header can be redirected
+somewhere else.
 
-`Firmware-Binaries/` is no longer part of the site. It is still in the tree, and
-the README still points at it for manual downloads, but it holds 1.6/1.3 images
-and the flasher no longer reads it.
+It then verifies every image against the release's `SHA256SUMS`, and requires the
+release tag to appear inside each image. Any of these failing fails the job rather
+than publishing a stale or untrusted site, and the previous deploy stays up.
+
+`Firmware-Binaries/` is no longer part of the site, and the README no longer sends
+anyone there to download firmware -- it points at Releases and says plainly that the
+directory holds the older 1.6/1.3 images. It stays in the tree for those, and the job
+runs `rm -rf public/firmware` after copying `docs/`, so no stale copy is ever served.
 
 ## 7. Verify on hardware before calling it done
 

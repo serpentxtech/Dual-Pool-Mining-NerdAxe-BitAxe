@@ -43,7 +43,8 @@ the BitAxe and NerdAxe device families.
   **NerdAxe** (BM1366), or **NerdAxe Gamma** (BM1370) — plug the miner in with a USB-C
   **data** cable, and click **Connect & Flash**. It flashes the factory image straight from
   your browser. *(Re-flashing after we ship an update? Hard-refresh the page — Ctrl+Shift+R —
-  so it fetches the latest manifest; the firmware itself is pinned by commit and never stale.)*
+  so it fetches the latest manifest. The page serves whatever the newest release links, so it
+  tracks Releases, not this repo.)*
 - **Offline / advanced — local USB flasher**: `cd "Local Flasher" && python serve.py`
   → opens `http://localhost:8000` in **Chrome/Edge**. Pick your device preset, select the
   factory bin you downloaded from [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) (`…-factory….bin`, offset `0x0`),
@@ -83,9 +84,19 @@ a version-mismatch warning in the UI). The device reboots after the firmware upl
 
 Prebuilt firmware and OTA files: [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) — that is the only place the current
 version is published, and the in-device **Settings → Release & Update** panel reads it too.
-Every release carries a `SHA256SUMS` asset covering the binaries it publishes:
-download it next to them and run `sha256sum -c SHA256SUMS` to check them before
-flashing.
+Every release carries a `SHA256SUMS` asset covering the binaries it publishes. Download it
+next to the files you grabbed, then check them before flashing. Use `--ignore-missing`:
+the asset lists every binary in the release and you only downloaded your model's, so
+without it the check reports the absent ones as failures and exits non-zero.
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS      # Linux, or Git Bash on Windows
+shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
+```
+
+Stock Windows has neither; in PowerShell use `Get-FileHash -Algorithm SHA256 <file>` and
+compare the hash against the line for that file in `SHA256SUMS`.
+
 [Firmware-Binaries/](Firmware-Binaries/) still holds the older 1.6 / 1.3 images and their
 SHA-256 sums; it is no longer updated per release.
 Full step-by-step with verification: [FLASHING_AND_VERIFICATION.md](FLASHING_AND_VERIFICATION.md).

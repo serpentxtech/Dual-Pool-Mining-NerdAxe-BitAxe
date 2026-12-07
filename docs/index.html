@@ -127,16 +127,18 @@
 
     <div class="note">
       <strong>Already running the firmware?</strong> You don't need this page. Update over the air instead:
-      open your device's web UI &rarr; firmware update, and upload the firmware <em>and</em>
-      <code>www.bin</code> (this keeps your config). Get them from
+      open your device's web UI &rarr; firmware update, and upload <em>both</em> files for your
+      model (this keeps your config). Get them from
       <a href="https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases/permalink/latest">the latest release</a>:
       <ul style="margin:8px 0 0;">
-        <li>BitAxe &rarr; <code>esp-miner.bin</code></li>
-        <li>NerdAxe (BM1366) &rarr; <code>esp-miner-nerdaxe.bin</code></li>
-        <li>NerdAxe Gamma (BM1370) &rarr; <code>esp-miner-NerdAxeGamma.bin</code></li>
+        <li>BitAxe &rarr; <code>esp-miner.bin</code> + <code>www.bin</code></li>
+        <li>NerdAxe (BM1366) &rarr; <code>esp-miner-nerdaxe.bin</code> + <code>www-nerdaxe.bin</code></li>
+        <li>NerdAxe Gamma (BM1370) &rarr; <code>esp-miner-NerdAxeGamma.bin</code> + <code>www-nerdaxe.bin</code></li>
       </ul>
-      <span class="muted">The update page checks the file name &mdash; download the one for your model and
-      don't rename it.</span>
+      <span class="muted"><strong>NerdAxe owners: the web UI file is <code>www-nerdaxe.bin</code>, not
+      <code>www.bin</code>.</strong> The release's <code>www.bin</code> is the BitAxe AxeOS interface, and
+      the NerdAxe update page accepts that name too &mdash; uploading it installs the wrong UI over NerdOS.
+      The update page checks file names, so download the pair for your model and don't rename them.</span>
     </div>
 
     <h2>Prefer the command line?</h2>
