@@ -10,7 +10,7 @@ the BitAxe and NerdAxe device families.
 
 > **Maintaining this / taking upstream updates:** see [MAINTENANCE.md](MAINTENANCE.md).
 > **Flashing + per-device verification:** see [FLASHING_AND_VERIFICATION.md](FLASHING_AND_VERIFICATION.md).
-> **Prebuilt binaries + OTA files:** see [Firmware-Binaries/](Firmware-Binaries/).
+> **Prebuilt binaries + OTA files:** see [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases).
 
 > **Hardware reality (read first):** These boards use fixed-function SHA-256d ASICs
 > (BM1362/66/68/70). Dual mining **splits the single hashrate** across two pools by
@@ -46,7 +46,7 @@ the BitAxe and NerdAxe device families.
   so it fetches the latest manifest; the firmware itself is pinned by commit and never stale.)*
 - **Offline / advanced — local USB flasher**: `cd "Local Flasher" && python serve.py`
   → opens `http://localhost:8000` in **Chrome/Edge**. Pick your device preset, select the
-  factory bin from [Firmware-Binaries/](Firmware-Binaries/) (`…-factory….bin`, offset `0x0`),
+  factory bin you downloaded from [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) (`…-factory….bin`, offset `0x0`),
   **Connect & Flash**. If a flash fails, hold **BOOT**, tap **RESET**, release **BOOT**.
 - **Already running the firmware (any BitAxe/AxeOS build)? Update over the air** — see step 3 (recommended).
 
@@ -69,27 +69,30 @@ device's web UI, open the update page and upload **both** files for your device 
 > **The update page checks the file name and rejects anything that doesn't match.**
 > Download the firmware file for your **exact model** and **do not rename it**. (This is a
 > safety guard — a NerdAxe Gamma won't accept the original NerdAxe image, and vice-versa.)
-> The files in [Firmware-Binaries/](Firmware-Binaries/) are already named to match.
+> The files on the [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) page are already named to match.
 
 | Device | Where | Firmware file (upload as-is) | Website file |
 |--------|-------|------------------------------|--------------|
 | **BitAxe** | AxeOS → **System / Update** | `esp-miner.bin` | `www.bin` |
-| **NerdAxe** (BM1366) | web UI → **Settings** | `esp-miner-nerdaxe.bin` | `www.bin` |
-| **NerdAxe Gamma** (BM1370) | web UI → **Settings** | `esp-miner-NerdAxeGamma.bin` | `www.bin` |
+| **NerdAxe** (BM1366) | web UI → **Settings** | `esp-miner-nerdaxe.bin` | `www-nerdaxe.bin` |
+| **NerdAxe Gamma** (BM1370) | web UI → **Settings** | `esp-miner-NerdAxeGamma.bin` | `www-nerdaxe.bin` |
 
 Upload **both** every time — the firmware and web UI are a matched pair (a mismatch triggers
 a version-mismatch warning in the UI). The device reboots after the firmware upload. The
 `esp-miner-factory-*.bin` images are for a **full USB / Web-Flasher** flash at `0x0`, *not* OTA.
 
-Prebuilt firmware, OTA files, and SHA-256 sums: [Firmware-Binaries/](Firmware-Binaries/).
+Prebuilt firmware and OTA files: [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) — that is the only place the current
+version is published, and the in-device **Settings → Release & Update** panel reads it too.
+[Firmware-Binaries/](Firmware-Binaries/) still holds the older 1.6 / 1.3 images and their
+SHA-256 sums; it is no longer updated per release.
 Full step-by-step with verification: [FLASHING_AND_VERIFICATION.md](FLASHING_AND_VERIFICATION.md).
 
 ## Device → codebase mapping
 
 | Device type | Folder                     | Base firmware                         | Status |
 |-------------|----------------------------|---------------------------------------|--------|
-| **BitAxe**  | `BitAxe-ESP-Miner/`        | ESP-Miner (bitaxeorg mainline, C)     | ✅ implemented + **prebuilt bin** in [Firmware-Binaries/](Firmware-Binaries/) |
-| **NerdAxe** | `NerdAxe-ESP-Miner/` | ESP-Miner-NerdQAxePlus fork, `BOARD=NERDAXE` | ✅ native + **prebuilt bin** in [Firmware-Binaries/](Firmware-Binaries/) |
+| **BitAxe**  | `BitAxe-ESP-Miner/`        | ESP-Miner (bitaxeorg mainline, C)     | ✅ implemented + **prebuilt bin** in [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) |
+| **NerdAxe** | `NerdAxe-ESP-Miner/` | ESP-Miner-NerdQAxePlus fork, `BOARD=NERDAXE` | ✅ native + **prebuilt bin** in [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) |
 
 The NerdAxe build comes from the shufps NerdQAxePlus fork, which **already implements
 dual-pool mining (Pool Mode = Dual + Pool Balance slider) and per-pool custom passwords
