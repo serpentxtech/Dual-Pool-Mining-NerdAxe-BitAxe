@@ -227,10 +227,12 @@ verification off.
 Be precise about what this buys. It catches corruption in transit and a stale-build
 mix-up. It does **not** stop someone who can already write this registry, because the
 sums file lives there too. And it says nothing about whether the binaries are what the
-tag claims -- checksums prove bytes, not provenance. `SerpentX-DualPool-1.11` is the
-worked example: its checksums are all correct, and its NerdAxe images are 1.7 builds.
-The job's separate identity check covers that by requiring the tag string to appear
-inside each image.
+tag claims -- checksums prove bytes, not provenance. The job's separate identity check
+covers that by requiring each image to carry its own family's `version.txt` value at
+that tag. Note that is deliberately **not** the tag itself: the two version files move
+independently, so `SerpentX-DualPool-1.11` correctly ships BitAxe 1.10 and NerdAxe 1.7
+binaries, and a tag test would reject it. What the check catches is an image built
+before the version bump landed, which is the failure in section 1.
 
 ## 6. Refresh the web flasher
 
@@ -266,9 +268,10 @@ percent escapes, queries and fragments, and runs curl with `--path-as-is
 --max-redirs 0` so neither the path nor the `JOB-TOKEN` header can be redirected
 somewhere else.
 
-It then verifies every image against the release's `SHA256SUMS`, and requires the
-release tag to appear inside each image. Any of these failing fails the job rather
-than publishing a stale or untrusted site, and the previous deploy stays up.
+It then verifies every image against the release's `SHA256SUMS`, and requires each
+image to carry its own family's `version.txt` value at that tag. Any of these failing
+fails the job rather than publishing a stale or untrusted site, and the previous
+deploy stays up.
 
 `Firmware-Binaries/` is no longer part of the site, and the README no longer sends
 anyone there to download firmware -- it points at Releases and says plainly that the

@@ -23,12 +23,14 @@
 #
 # Two independent checks then run before the site is built:
 #   * every image must match the release's SHA256SUMS asset (integrity), and
-#   * the release tag must appear inside every image (identity).
-# The second exists because SerpentX-DualPool-1.11 shipped NerdAxe binaries
-# built from a 1.7 tree. Every checksum for it is correct, because checksums
-# prove bytes and not provenance. It also stops a recreated or backdated older
-# release -- which the "newest release" query below would happily pick -- from
-# being published as the current firmware.
+#   * every image must carry its own family's version string (identity).
+# The second is per family, not per tag, because the two version files move
+# independently: 1.11 is "NerdAxe 1.7, BitAxe unchanged at 1.10", which is
+# deliberate and stated in that release's notes. Testing the tag instead would
+# fail every release where the families diverge. What this does catch is the
+# hazard RELEASING.md section 1 warns about -- an image built before the version
+# bump, so the binary reports an older string than the tree it shipped from --
+# which checksums cannot see, because they prove bytes and not provenance.
 #
 # Publishing a release does not start a pipeline, so trigger one afterwards to
 # pick the new firmware up. See RELEASING.md.
@@ -122,14 +124,21 @@ pages:
       done
       rm -f sums.txt
 
-      # Identity. Catches a release whose binaries were built from another tree.
-      # If a future tag legitimately differs from the string compiled into the
-      # image, fix the release rather than loosening this: the job failing
-      # leaves the previous site up, which is the safe outcome.
+      # Identity. Compare each image against its own family's version.txt AT
+      # THIS TAG. Not against the tag: BitAxe and NerdAxe versions move
+      # independently, so a release that bumps only one family would fail a
+      # tag test even though it is correct. A mismatch here means the image was
+      # built before the version bump landed.
       for f in $paths; do
         n=$(basename "$f")
-        grep -aq -- "$tag" "$f" || { echo "$n does not contain the tag $tag; refusing to serve it"; exit 1; }
-        echo "  $n carries $tag"
+        case "$n" in
+          *nerdaxe*) vf="NerdAxe-ESP-Miner%2Fversion.txt" ;;
+          *) vf="BitAxe-ESP-Miner%2Fversion.txt" ;;
+        esac
+        ver=$(get "$api/repository/files/$vf/raw?ref=$tag" | tr -d '\r\n')
+        [ -n "$ver" ] || { echo "cannot read $vf at $tag"; exit 1; }
+        grep -aq -- "$ver" "$f" || { echo "$n does not carry $ver, its family's version at $tag; refusing to serve it"; exit 1; }
+        echo "  $n carries $ver"
       done
 
       for m in public/manifest-bitaxe.json public/manifest-nerdaxe.json public/manifest-nerdaxegamma.json; do
