@@ -129,7 +129,7 @@
       <strong>Already running the firmware?</strong> You don't need this page. Update over the air instead:
       open your device's web UI &rarr; firmware update, and upload the firmware <em>and</em>
       <code>www.bin</code> (this keeps your config). Get them from
-      <a href="https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/tree/main/Firmware-Binaries">Firmware-Binaries</a>:
+      <a href="https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases/permalink/latest">the latest release</a>:
       <ul style="margin:8px 0 0;">
         <li>BitAxe &rarr; <code>esp-miner.bin</code></li>
         <li>NerdAxe (BM1366) &rarr; <code>esp-miner-nerdaxe.bin</code></li>
@@ -141,7 +141,7 @@
 
     <h2>Prefer the command line?</h2>
     <p>Grab the factory image for your device from
-      <a href="https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/tree/main/Firmware-Binaries">Firmware-Binaries</a>
+      <a href="https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases/permalink/latest">the latest release</a>
       and:</p>
     <pre>pip install esptool
 python -m esptool --chip esp32s3 --port &lt;PORT&gt; write-flash 0x0 &lt;factory-image&gt;.bin</pre>

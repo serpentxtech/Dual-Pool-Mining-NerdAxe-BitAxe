@@ -186,7 +186,34 @@ Percent-encode the filename in the PUT path (`+` becomes `%2B`), but leave it
 literal in the link URL. The frontend hands the device the link's `url`, never
 its `direct_asset_url`.
 
-## 6. Verify on hardware before calling it done
+## 6. Refresh the web flasher
+
+The flasher at <https://decentralized-mining.gitlab.io/Dual-Pool-Mining-NerdAxe-BitAxe/>
+serves the factory images the **newest release** links, fetched from the package
+registry by the `pages` job at build time. Nothing is committed per release, and
+the job rewrites each manifest's `version` to the release tag, so the page can
+never claim a version it is not serving.
+
+It does mean the site is a pipeline behind. Publishing a release does not start
+one, and the version bump commit's pipeline ran *before* the release existed, so
+it picked up the previous release. Trigger a pipeline once the release is up:
+
+```bash
+glab api --method POST "projects/<id>/pipeline" -f ref=main
+```
+
+The job refuses any asset link outside
+`https://gitlab.com/api/v4/projects/<id>/packages/generic/firmware/`, for the
+same reason the device-side allowlist does: Pages would be serving a stranger's
+upload from our own origin. A release whose links are missing or point elsewhere
+fails the job rather than publishing a stale or untrusted site, and the previous
+deploy stays up.
+
+`Firmware-Binaries/` is no longer part of the site. It is still in the tree, and
+the README still points at it for manual downloads, but it holds 1.6/1.3 images
+and the flasher no longer reads it.
+
+## 7. Verify on hardware before calling it done
 
 Flash a real device and check it mines, that both pools reconnect, and that
 settings survived. On a same-version reinstall the version string cannot tell
