@@ -83,8 +83,9 @@ a version-mismatch warning in the UI). The device reboots after the firmware upl
 
 Prebuilt firmware and OTA files: [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) — that is the only place the current
 version is published, and the in-device **Settings → Release & Update** panel reads it too.
-From 1.12 on, each release also carries a `SHA256SUMS` asset: download it next to the
-binaries and run `sha256sum -c SHA256SUMS` to check them before flashing.
+Every release carries a `SHA256SUMS` asset covering the binaries it publishes:
+download it next to them and run `sha256sum -c SHA256SUMS` to check them before
+flashing.
 [Firmware-Binaries/](Firmware-Binaries/) still holds the older 1.6 / 1.3 images and their
 SHA-256 sums; it is no longer updated per release.
 Full step-by-step with verification: [FLASHING_AND_VERIFICATION.md](FLASHING_AND_VERIFICATION.md).
