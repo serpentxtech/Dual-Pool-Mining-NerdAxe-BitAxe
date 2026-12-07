@@ -128,6 +128,7 @@ EOF
 | `www-nerdaxe.bin` | **NerdAxe web UI.** Added after a rollout found there was no NerdAxe www asset at all, so the only `www.bin` in the release was the BitAxe one — flashing it to a NerdAxe installs the wrong UI over NerdOS. |
 | `esp-miner-factory-nerdaxe.bin` | NerdAxe full serial flash |
 | `esp-miner-factory-nerdaxegamma.bin` | NerdAxeGamma full serial flash |
+| `SHA256SUMS` | Checksums for every asset above, so a download can be verified. Generated **last**, over the exact files being uploaded. |
 
 `www-nerdaxe.bin` is just that build's `www.bin` renamed. The NerdAxe UI accepts
 `www.bin`, `www-nerdaxe.bin` and any `www-<tag>.bin` from **NerdAxe 1.5 onward**.
@@ -186,6 +187,32 @@ Percent-encode the filename in the PUT path (`+` becomes `%2B`), but leave it
 literal in the link URL. The frontend hands the device the link's `url`, never
 its `direct_asset_url`.
 
+### SHA256SUMS
+
+Generate it over the finished assets in `sha256sum --binary` format, so that a
+user who downloads them into one directory can run `sha256sum -c SHA256SUMS`:
+
+```bash
+cd <staging-dir>
+sha256sum -b esp-miner*.bin www*.bin | sort -k2 > SHA256SUMS
+```
+
+Then upload and link it exactly like the binaries. Three things matter:
+
+- **Generate it last, from the files you are about to upload.** A sums file
+  built from an earlier build is worse than no sums file, because it looks
+  authoritative and will fail verification for an image that is actually fine.
+- **It goes in the package registry like everything else.** A `SHA256SUMS` in
+  the project upload area is writable by any signed-in user (see above), which
+  would defeat the point entirely.
+- **`StayOpen-Miner-Firmware` uses the same format**, so one `sha256sum -c`
+  habit works across the group.
+
+The pages job reads this asset and verifies every factory image against it
+before building the site, so a corrupted or swapped upload cannot reach the
+flasher. It is optional there: a release without `SHA256SUMS` logs that it is
+skipping the check, which is what keeps 1.12 and earlier building.
+
 ## 6. Refresh the web flasher
 
 The flasher at <https://decentralized-mining.gitlab.io/Dual-Pool-Mining-NerdAxe-BitAxe/>
@@ -205,7 +232,8 @@ glab api --method POST "projects/<id>/pipeline" -f ref=main
 The job refuses any asset link outside
 `https://gitlab.com/api/v4/projects/<id>/packages/generic/firmware/`, for the
 same reason the device-side allowlist does: Pages would be serving a stranger's
-upload from our own origin. A release whose links are missing or point elsewhere
+upload from our own origin. It also checks each image against the release's
+`SHA256SUMS` when one is published. A release whose links are missing or point elsewhere
 fails the job rather than publishing a stale or untrusted site, and the previous
 deploy stays up.
 

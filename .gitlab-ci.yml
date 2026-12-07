@@ -20,6 +20,10 @@
 # link can be edited to point anywhere, the issue-writable uploads area
 # included, and that must never end up on this site.
 #
+# When the release publishes a SHA256SUMS asset the job verifies every image
+# against it before the site is built, so a corrupted or swapped upload cannot
+# be served. Releases cut before SHA256SUMS existed skip that check.
+#
 # Publishing a release does not start a pipeline, so trigger one afterwards to
 # pick the new firmware up. See RELEASING.md.
 
@@ -40,21 +44,48 @@ pages:
       tag=$(printf '%s' "$rel" | jq -r '.[0].tag_name // empty')
       [ -n "$tag" ] || { echo "no release to serve firmware from"; exit 1; }
       echo "serving firmware from release $tag"
-      for n in esp-miner-factory.bin esp-miner-factory-nerdaxe.bin esp-miner-factory-nerdaxegamma.bin; do
-        url=$(printf '%s' "$rel" | jq -r --arg n "$n" '.[0].assets.links[] | select(.name == $n) | .url' | head -1)
-        [ -n "$url" ] || { echo "release $tag links no asset named $n"; exit 1; }
+
+      # Fetch one named asset of this release to a path. Refuses any link that
+      # is not in this project's own package registry; returns non-zero if the
+      # release does not link that name at all.
+      fetch() {
+        url=$(printf '%s' "$rel" | jq -r --arg n "$1" '.[0].assets.links[] | select(.name == $n) | .url' | head -1)
+        [ -n "$url" ] || return 1
         case "$url" in
           "$prefix"*) ;;
-          *) echo "refusing $n: $url is outside this project's package registry"; exit 1 ;;
+          *) echo "refusing $1: $url is outside this project's package registry"; exit 1 ;;
         esac
+        mkdir -p "$(dirname "$2")"
+        curl -fsSL -H "JOB-TOKEN: $CI_JOB_TOKEN" -o "$2" "$url"
+      }
+
+      paths=""
+      for n in esp-miner-factory.bin esp-miner-factory-nerdaxe.bin esp-miner-factory-nerdaxegamma.bin; do
         case "$n" in
           *nerdaxe*) dir=public/firmware/NerdAxe ;;
           *) dir=public/firmware/BitAxe ;;
         esac
-        mkdir -p "$dir"
-        curl -fsSL -H "JOB-TOKEN: $CI_JOB_TOKEN" -o "$dir/$n" "$url"
+        fetch "$n" "$dir/$n" || { echo "could not fetch $n from release $tag"; exit 1; }
         echo "  $n  $(wc -c < "$dir/$n") bytes"
+        paths="$paths $dir/$n"
       done
+
+      # Verify against the release's own SHA256SUMS when it ships one. Written
+      # by sha256sum --binary, so the name column may carry a leading '*'.
+      if fetch SHA256SUMS sums.txt; then
+        for f in $paths; do
+          n=$(basename "$f")
+          want=$(awk -v n="$n" '$2 == n || $2 == "*" n { print $1; exit }' sums.txt)
+          [ -n "$want" ] || { echo "$n is not listed in SHA256SUMS"; exit 1; }
+          got=$(sha256sum "$f" | cut -d' ' -f1)
+          [ "$want" = "$got" ] || { echo "$n does not match SHA256SUMS ($got != $want)"; exit 1; }
+          echo "  verified $n against SHA256SUMS"
+        done
+        rm -f sums.txt
+      else
+        echo "  release $tag ships no SHA256SUMS; skipping checksum verification"
+      fi
+
       for m in public/manifest-bitaxe.json public/manifest-nerdaxe.json public/manifest-nerdaxegamma.json; do
         jq --arg v "$tag" '.version = $v' "$m" > "$m.new"
         mv "$m.new" "$m"
