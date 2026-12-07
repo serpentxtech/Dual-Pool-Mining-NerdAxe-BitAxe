@@ -34,13 +34,16 @@ the BitAxe and NerdAxe device families.
 
 > **BitAxe already running AxeOS? Use OTA (step 3), not a full flash.** AxeOS stores the
 > board profile (voltage domains, fan map, calibration) in NVS. OTA keeps it — and your
-> WiFi and tune. A **full flash wipes it**; our factory image re-provisions it, but OTA is
-> the cleaner, lower-risk path. Reserve the full flash below for a **fresh device or recovery**.
+> WiFi and tune. A **full flash wipes it**; our factory image re-provisions it **as a Gamma
+> (BM1370)**, which is the only BitAxe board profile it carries, so do not full-flash a Supra
+> or Ultra with it -- use OTA. Either way OTA is the cleaner, lower-risk path. Reserve the
+> full flash below for a **fresh Gamma or recovery**.
 > (NerdAxe uses a compile-time board target, so full flash is fine for it.)
 
 - **Fresh device / recovery — hosted [Web Flasher](https://decentralized-mining.gitlab.io/Dual-Pool-Mining-NerdAxe-BitAxe/)**
-  (Chrome/Edge, nothing to install): open the page, pick your device — **BitAxe**,
-  **NerdAxe** (BM1366), or **NerdAxe Gamma** (BM1370) — plug the miner in with a USB-C
+  (Chrome/Edge, nothing to install): open the page, pick your device — **BitAxe Gamma**
+  (BM1370), **NerdAxe** (BM1366), or **NerdAxe Gamma** (BM1370) — plug the miner in with a
+  USB-C
   **data** cable, and click **Connect & Flash**. It flashes the factory image straight from
   your browser. *(Re-flashing after we ship an update? Hard-refresh the page — Ctrl+Shift+R —
   so it fetches the latest manifest. The page serves whatever the newest release links, so it
