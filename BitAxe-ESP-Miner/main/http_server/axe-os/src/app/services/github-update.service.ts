@@ -45,6 +45,7 @@ interface GitlabRelease {
   created_at: string;
   assets?: { links?: GitlabAssetLink[] };
   _links?: { self?: string };
+  upcoming_release?: boolean;
 }
 
 @Injectable({
@@ -112,11 +113,43 @@ export class GithubUpdateService {
     };
   }
 
+  /**
+   * Stable releases, highest version first. The update panel shows
+   * releases[0] as the latest, so the order matters: GitLab lists releases by
+   * released_at, and a deleted-and-recreated or back-dated older release
+   * would otherwise come first. Upcoming releases (release date still in the
+   * future) are not out yet and are dropped. per_page=100 because GitLab's
+   * default page is 20, and the highest version has to be on the page read.
+   */
   public getReleases(): Observable<GithubRelease[]> {
-    return this.httpClient.get<GitlabRelease[]>(this.baseReleasesUrl).pipe(
-      map((releases: GitlabRelease[]) => releases.map(r => this.toRelease(r))),
-      map((releases: GithubRelease[]) => releases.filter((release: GithubRelease) => !release.prerelease))
+    return this.httpClient.get<GitlabRelease[]>(`${this.baseReleasesUrl}?per_page=100`).pipe(
+      map((releases: GitlabRelease[]) => releases
+        .filter(r => r.upcoming_release !== true)
+        .map(r => this.toRelease(r))
+        .filter((release: GithubRelease) => !release.prerelease)
+        .sort((a, b) => this.compareVersions(b.tag_name, a.tag_name)))
     );
+  }
+
+  /**
+   * The numeric part of a tag, e.g. [1, 12] for "SerpentX-DualPool-1.12":
+   * the trailing dotted number after dropping any prerelease suffix.
+   */
+  private versionNumbers(v: string): number[] {
+    const base = v.trim().replace(/-(rc|alpha|beta|pre)[0-9.]*$/i, '');
+    const m = base.match(/(\d+(?:\.\d+)*)$/);
+    return m ? m[1].split('.').map(p => parseInt(p, 10)) : [];
+  }
+
+  /** 1 if v1 > v2, -1 if v1 < v2, 0 if equal, comparing every component. */
+  private compareVersions(v1: string, v2: string): number {
+    const a = this.versionNumbers(v1);
+    const b = this.versionNumbers(v2);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const d = (a[i] || 0) - (b[i] || 0);
+      if (d !== 0) return d > 0 ? 1 : -1;
+    }
+    return 0;
   }
 
 }

@@ -50,7 +50,7 @@ describe('GithubUpdateService', () => {
 
   it('requests our GitLab project, pinned by numeric id', () => {
     service.getReleases().subscribe();
-    const req = httpMock.expectOne('https://gitlab.com/api/v4/projects/89926808/releases');
+    const req = httpMock.expectOne('https://gitlab.com/api/v4/projects/89926808/releases?per_page=100');
     expect(req.request.method).toBe('GET');
     req.flush([]);
   });
@@ -85,6 +85,30 @@ describe('GithubUpdateService', () => {
     // The panel takes releases[0] as "latest", so a prerelease surviving the
     // filter would be offered as the current build.
     expect(out.map((r: any) => r.tag_name)).toEqual(['SerpentX-DualPool-1.11']);
+  });
+
+  it('puts the highest version first, since the panel shows releases[0]', () => {
+    let out: any[] = [];
+    service.getReleases().subscribe(r => (out = r));
+    // Newest released_at first, as GitLab lists them: a recreated older
+    // release would sort to the top by date.
+    httpMock.expectOne(r => r.url.includes('/releases')).flush([
+      gitlabRelease('SerpentX-DualPool-1.9'),
+      gitlabRelease('SerpentX-DualPool-1.12'),
+      gitlabRelease('SerpentX-DualPool-1.10')
+    ]);
+    expect(out.map((r: any) => r.tag_name))
+      .toEqual(['SerpentX-DualPool-1.12', 'SerpentX-DualPool-1.10', 'SerpentX-DualPool-1.9']);
+  });
+
+  it('drops upcoming releases', () => {
+    let out: any[] = [];
+    service.getReleases().subscribe(r => (out = r));
+    httpMock.expectOne(r => r.url.includes('/releases')).flush([
+      gitlabRelease('SerpentX-DualPool-2.0', { upcoming_release: true }),
+      gitlabRelease('SerpentX-DualPool-1.12')
+    ]);
+    expect(out.map((r: any) => r.tag_name)).toEqual(['SerpentX-DualPool-1.12']);
   });
 
   it('survives a release with no assets and no notes', () => {
