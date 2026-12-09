@@ -45,9 +45,10 @@ the BitAxe and NerdAxe device families.
   (BM1370), **NerdAxe** (BM1366), or **NerdAxe Gamma** (BM1370) — plug the miner in with a
   USB-C
   **data** cable, and click **Connect & Flash**. It flashes the factory image straight from
-  your browser. *(Re-flashing after we ship an update? Hard-refresh the page — Ctrl+Shift+R —
-  so it fetches the latest manifest. The page serves whatever the newest release links, so it
-  tracks Releases, not this repo.)*
+  your browser. The page serves whatever the newest release links, so it tracks Releases, not
+  this repo. *(Flashing again within ten minutes of a new release? The browser may still hold
+  the previous manifest, and the download will fail rather than install stale firmware —
+  hard-refresh, Ctrl+Shift+R, and retry.)*
 - **Offline / advanced — local USB flasher**: `cd "Local Flasher" && python serve.py`
   → opens `http://localhost:8000` in **Chrome/Edge**. Pick your device preset, select the
   factory bin you downloaded from [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) (`…-factory….bin`, offset `0x0`),
