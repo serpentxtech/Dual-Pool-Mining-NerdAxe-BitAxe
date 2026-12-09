@@ -7,5 +7,5 @@ asicfrequency,data,u16,425
 asicvoltage,data,u16,1050
 autofanspeed,data,u16,0
 fanspeed,data,u16,100
-overheat_mode,data,u16,1
+overheat_mode,data,u16,0
 selftest,data,u16,0
