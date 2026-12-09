@@ -19,10 +19,11 @@ has already happened here: a NerdAxe was found running an unreleased build
 wearing the `1.3` string, reporting a field the released `1.3` binary did not
 even contain.
 
-Note the release **tag** follows the BitAxe version. A NerdAxe therefore shows
-"Update available" against a tag numbered higher than its own version even when
-it is already running that release's NerdAxe binary. Known cosmetic wart of the
-two-version scheme.
+Note the release **tag** is a repo-wide number and need not equal either
+family's `version.txt`: 1.11 shipped BitAxe 1.10 and NerdAxe 1.7, while 1.12 put
+both trees on 1.12. A device whose version differs from the tag therefore shows
+"Update available" against it even when it is already running that release's
+binary. Known cosmetic wart of the two-version scheme.
 
 ## 2. Build all three targets
 
@@ -218,8 +219,8 @@ Then upload and link it exactly like the binaries. Three things matter:
   habit works across the group.
 
 The pages job reads this asset and verifies every factory image against it before
-building the site. **It is required, not optional.** All four published releases were
-backfilled, so a release without a fetchable `SHA256SUMS` now fails the job instead
+building the site. **It is required, not optional.** Every published release (1.11 and 1.12
+here, and v0.1.10 and v0.1.11 in the Quad Miner project) was backfilled, so a release without a fetchable `SHA256SUMS` now fails the job instead
 of deploying unverified images. Treating a fetch error as "no sums" would have meant
 that a transient 5xx, or deleting just that one asset link, silently turned
 verification off.
@@ -228,8 +229,10 @@ Be precise about what this buys. It catches corruption in transit and a stale-bu
 mix-up. It does **not** stop someone who can already write this registry, because the
 sums file lives there too. And it says nothing about whether the binaries are what the
 tag claims -- checksums prove bytes, not provenance. The job's separate identity check
-covers that by requiring each image to carry its own family's `version.txt` value at
-that tag. Note that is deliberately **not** the tag itself: the two version files move
+covers that by requiring each image's ESP-IDF app descriptor -- the 32-byte version
+field at `0x10030` -- to equal its own family's `version.txt` at that tag, exactly. (It
+used to grep the whole image, which matched the version as a substring, so `1.1`
+passed a `1.12` image.) Note that is deliberately **not** the tag itself: the two version files move
 independently, so `SerpentX-DualPool-1.11` correctly ships BitAxe 1.10 and NerdAxe 1.7
 binaries, and a tag test would reject it. What the check catches is an image built
 before the version bump landed, which is the failure in section 1.
@@ -237,16 +240,32 @@ before the version bump landed, which is the failure in section 1.
 ## 6. Refresh the web flasher
 
 The flasher at <https://decentralized-mining.gitlab.io/Dual-Pool-Mining-NerdAxe-BitAxe/>
-serves the factory images the **newest release** links, fetched from the package
-registry by the `pages` job at build time. Nothing is committed per release, and
+serves the factory images the **highest stable release** links, fetched from the
+package registry by the `pages` job at build time. "Highest" is by version, not by
+date: the job only considers tags of the form `SerpentX-DualPool-<n>.<n>...`, skips
+upcoming releases, and picks the largest number, so a prerelease, a back-dated
+release or a deleted-and-recreated older one is never served. Nothing is committed per release, and
 the job rewrites each manifest's `version` to the release tag, so the page cannot
 name a release it did not fetch.
 
-One caveat on that. Pages sends `Cache-Control: max-age=600`, and the firmware URL
-has no version in it, so for up to ten minutes after a deploy a browser can pair a
-freshly fetched manifest with a cached older image. Tell anyone re-flashing straight
-after a release to hard-refresh, which the README already says. Putting the tag in
-the path (`firmware/<tag>/...`) would remove the window altogether.
+One caveat on that. Pages sends `Cache-Control: max-age=600` and the manifest URL
+is fixed, so for up to ten minutes after a deploy a returning browser can still hold
+the previous manifest. The firmware is published under `firmware/<tag>/`, and only
+the current tag's directory exists, so a stale manifest asks for files that are gone
+and the flash fails visibly instead of installing the previous release; a
+hard-refresh fixes it. That does not shorten the window. The one way the previous
+release can still flash is a browser that itself downloaded the previous image
+inside those ten minutes and flashes again before reloading.
+
+What the site contains is decided by the job, not by `docs/`: it copies
+`index.html`, the manifest(s) and `vendor/` only, so design notes or anything else
+placed in `docs/` never reach the flasher's origin.
+
+The browser-side flasher, esp-web-tools, is vendored at `docs/vendor/esp-web-tools-<version>/`
+and served from the site rather than loaded from a CDN, because it is the code that
+drives the serial port. The job checks it against the `SHA256SUMS` committed beside
+it. To update it, follow that directory's `PROVENANCE.md`, and test a real flash
+before relying on the new version.
 
 It does mean the site is a pipeline behind. Publishing a release does not start
 one, and the version bump commit's pipeline ran *before* the release existed, so
@@ -269,7 +288,8 @@ percent escapes, queries and fragments, and runs curl with `--path-as-is
 somewhere else.
 
 It then verifies every image against the release's `SHA256SUMS`, and requires each
-image to carry its own family's `version.txt` value at that tag. Any of these failing
+image's app descriptor to report its own family's `version.txt` value at that tag,
+exactly. Any of these failing
 fails the job rather than publishing a stale or untrusted site, and the previous
 deploy stays up.
 

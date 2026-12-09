@@ -4,16 +4,19 @@
 # has to be assembled into public/ by a job named "pages" and handed over as an
 # artifact.
 #
-# The factory images come from the newest release's package registry, fetched
-# at build time. They are not kept in the site, and no copy of them is added to
-# this repository per release. That means the flasher cannot drift from the
-# release: it serves whatever the newest release links, so there is no second
-# copy to forget to refresh.
+# The factory images come from the package registry of the highest stable
+# release (see the selection step below), fetched at build time. They are not
+# kept in the site, and no copy of them is added to this repository per
+# release. That means the flasher cannot drift from the release: it serves
+# whatever that release links, so there is no second copy to forget to refresh.
 #
-# They are downloaded rather than linked because ESP Web Tools fetches every
-# part named in a manifest with XHR from the page's own origin, and neither
-# GitLab's raw endpoint nor its package registry sends an
-# Access-Control-Allow-Origin header. Served from Pages they are same-origin.
+# They are downloaded and verified here rather than linked. Linking would
+# fetch fine -- the package registry does send Access-Control-Allow-Origin to
+# a request that carries an Origin header (an earlier version of this comment
+# said it did not; that was measured with a bare curl, which sends none) --
+# but a link hands users whatever the registry holds, unchecked. Downloading
+# lets the job verify every image before anything is served, and serving the
+# result same-origin from Pages makes that verification the last word.
 #
 # Since Pages then serves them from our own origin, the job accepts an asset
 # only from this project's own package registry. A release link is editable by
@@ -23,7 +26,8 @@
 #
 # Two independent checks then run before the site is built:
 #   * every image must match the release's SHA256SUMS asset (integrity), and
-#   * every image must carry its own family's version string (identity).
+#   * every image's app descriptor must report its own family's version
+#     (identity).
 # The second is per family, not per tag, because the two version files move
 # independently: 1.11 is "NerdAxe 1.7, BitAxe unchanged at 1.10", which is
 # deliberate and stated in that release's notes. Testing the tag instead would
@@ -52,8 +56,14 @@ pages:
     - apk add --no-cache curl jq
   script:
     - mkdir -p public
-    - cp -a docs/. public/
-    - rm -rf public/firmware
+    # Only what the page needs. docs/ also holds design notes and specs that
+    # are not part of the flasher and should not be served from its origin.
+    - cp docs/index.html docs/manifest-bitaxe.json docs/manifest-nerdaxe.json docs/manifest-nerdaxegamma.json public/
+    - cp -a docs/vendor public/
+    # The vendored esp-web-tools is the code that drives the serial port. Check
+    # it against the sums committed beside it, so a hand edit that does not
+    # also update them cannot be published.
+    - for d in public/vendor/*/; do (cd "$d" && sha256sum -c SHA256SUMS) || { echo "$d does not match its SHA256SUMS"; exit 1; }; done
     - |
       set -eu
       api="$CI_API_V4_URL/projects/$CI_PROJECT_ID"
@@ -68,9 +78,25 @@ pages:
              -H "JOB-TOKEN: $CI_JOB_TOKEN" "$@"
       }
 
-      rel=$(get "$api/releases?per_page=1")
+      # Pick the release to serve by version, not by date. The API lists
+      # releases newest released_at first, and that is not the same thing: a
+      # deleted-and-recreated older release, a back-dated one, an upcoming one,
+      # or a prerelease published after the current stable would each sort
+      # first by date and be served to every new user. So take a page of
+      # releases, keep published ones whose tag is a plain stable version (no
+      # -rc or -beta suffix), and pick the highest by numeric comparison. rel
+      # stays a one-element array, so the .[0] lookups below are unchanged.
+      all=$(get "$api/releases?per_page=100")
+      [ "$(printf '%s' "$all" | jq 'length')" -lt 100 ] \
+        || { echo "100 or more releases: add pagination before trusting this selection"; exit 1; }
+      rel=$(printf '%s' "$all" | jq -c --arg re '^SerpentX-DualPool-[0-9]+(\.[0-9]+)*$' --arg pfx 'SerpentX-DualPool-' '
+        [ .[] | select(.upcoming_release != true) | select(.tag_name | test($re)) ]
+        | sort_by(.tag_name | ltrimstr($pfx) | split(".") | map(tonumber))
+        | if length == 0 then [] else [last] end')
       tag=$(printf '%s' "$rel" | jq -r '.[0].tag_name // empty')
-      [ -n "$tag" ] || { echo "no release to serve firmware from"; exit 1; }
+      [ -n "$tag" ] || { echo "no stable release to serve firmware from"; exit 1; }
+      newest=$(printf '%s' "$all" | jq -r '.[0].tag_name // empty')
+      [ "$newest" = "$tag" ] || echo "note: newest by date is $newest; serving highest stable version $tag"
 
       # The tag becomes a path segment under public/firmware/, so it has to be
       # usable as one. Our own releases always are, but this is the only value
@@ -143,6 +169,20 @@ pages:
       done
       rm -f sums.txt
 
+      # Read each image's version from its ESP-IDF app descriptor instead of
+      # grepping for it. In a factory image the app starts at 0x10000 and opens
+      # with esp_app_desc_t at +0x20: the magic word 0xABCD5432 (little-endian
+      # on disk), two more words, then the 32-byte NUL-padded version at +0x30,
+      # i.e. 0x10030 absolute. The grep this replaces matched anywhere in the
+      # 15.8 MB image -- and the BitAxe image carries its version a second time
+      # inside the web UI, so a factory merged from a stale app and a fresh www
+      # passed -- and it matched as an unanchored regex, so 1.1 matched 1.12.
+      app_version() { # image
+        magic=$(od -An -tx1 -j $((0x10020)) -N 4 "$1" | tr -d ' \n')
+        [ "$magic" = "3254cdab" ] || return 1
+        dd if="$1" bs=1 skip=$((0x10030)) count=32 2>/dev/null | tr -d '\000'
+      }
+
       # Identity. Compare each image against its own family's version.txt AT
       # THIS TAG. Not against the tag: BitAxe and NerdAxe versions move
       # independently, so a release that bumps only one family would fail a
@@ -156,8 +196,9 @@ pages:
         esac
         ver=$(get "$api/repository/files/$vf/raw?ref=$tag" | tr -d '\r\n')
         [ -n "$ver" ] || { echo "cannot read $vf at $tag"; exit 1; }
-        grep -aq -- "$ver" "$f" || { echo "$n does not carry $ver, its family's version at $tag; refusing to serve it"; exit 1; }
-        echo "  $n carries $ver"
+        got=$(app_version "$f") || { echo "$n has no ESP-IDF app descriptor at 0x10020; refusing to serve it"; exit 1; }
+        [ "$got" = "$ver" ] || { echo "$n reports version '$got', but $vf at $tag says '$ver'; refusing to serve it"; exit 1; }
+        echo "  $n app version is $ver"
       done
 
       # The committed manifests carry the untagged path; the tag is inserted
@@ -171,7 +212,11 @@ pages:
       # bytes. Under a tagged path it asks for a directory this deployment does
       # not have, so ESP Web Tools fails the download visibly and a reload
       # fixes it. This does not shorten the window -- it makes it loud instead
-      # of silent, which is the part that mattered.
+      # of silent, which is the part that mattered. One exception remains: a
+      # browser that itself downloaded the previous image inside those ten
+      # minutes may still hold it under the old tagged URL, and can flash it
+      # again without asking the server. That takes a same-browser re-flash
+      # inside the window, and a reload of the page clears it like any other.
       #
       # startswith/ltrimstr rather than a regex sub, and error() rather than a
       # quiet no-op: if the committed path shape ever changes, this should stop

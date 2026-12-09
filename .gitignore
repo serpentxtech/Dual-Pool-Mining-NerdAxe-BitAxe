@@ -14,3 +14,8 @@ __pycache__/
 
 # Crash-log captures (diagnostic data, not source)
 panic-captures/
+
+# Local release staging and in-tree factory images. Release assets live in the
+# package registry, not in git.
+/NerdAxe-ESP-Miner/release-staging/
+/BitAxe-ESP-Miner/esp-miner-factory.bin

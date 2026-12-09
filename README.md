@@ -46,9 +46,10 @@ the BitAxe and NerdAxe device families.
   USB-C
   **data** cable, and click **Connect & Flash**. It flashes the factory image straight from
   your browser. The page serves whatever the newest release links, so it tracks Releases, not
-  this repo. *(Flashing again within ten minutes of a new release? The browser may still hold
-  the previous manifest, and the download will fail rather than install stale firmware —
-  hard-refresh, Ctrl+Shift+R, and retry.)*
+  this repo. *(Flashing within ten minutes of a new release? Hard-refresh first, Ctrl+Shift+R.
+  The browser may still hold the previous manifest. Usually that makes the download fail
+  rather than install the older release, but a browser that itself downloaded the older
+  image in those ten minutes can still install it.)*
 - **Offline / advanced — local USB flasher**: `cd "Local Flasher" && python serve.py`
   → opens `http://localhost:8000` in **Chrome/Edge**. Pick your device preset, select the
   factory bin you downloaded from [Releases](https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases) (`…-factory….bin`, offset `0x0`),
