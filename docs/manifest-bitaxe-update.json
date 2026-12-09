@@ -1,0 +1,24 @@
+{
+  "name": "BitAxe Dual-Pool (SerpentX), keep settings",
+  "version": "unreleased",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "./firmware/BitAxe/esp-miner.bin",
+          "offset": 65536
+        },
+        {
+          "path": "./firmware/BitAxe/www.bin",
+          "offset": 4259840
+        },
+        {
+          "path": "./firmware/ota_data_initial.bin",
+          "offset": 15794176
+        }
+      ]
+    }
+  ]
+}

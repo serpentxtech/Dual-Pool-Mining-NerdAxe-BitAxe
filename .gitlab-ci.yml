@@ -58,7 +58,7 @@ pages:
     - mkdir -p public
     # Only what the page needs. docs/ also holds design notes and specs that
     # are not part of the flasher and should not be served from its origin.
-    - cp docs/index.html docs/manifest-bitaxe.json docs/manifest-nerdaxe.json docs/manifest-nerdaxegamma.json public/
+    - cp docs/index.html docs/manifest-bitaxe.json docs/manifest-nerdaxe.json docs/manifest-nerdaxegamma.json docs/manifest-bitaxe-update.json docs/manifest-nerdaxe-update.json docs/manifest-nerdaxegamma-update.json public/
     - cp -a docs/vendor public/
     # The vendored esp-web-tools is the code that drives the serial port. Check
     # it against the sums committed beside it, so a hand edit that does not
@@ -167,7 +167,6 @@ pages:
         [ "$want" = "$got" ] || { echo "$n does not match SHA256SUMS ($got != $want)"; exit 1; }
         echo "  verified $n against SHA256SUMS"
       done
-      rm -f sums.txt
 
       # Read each image's version from its ESP-IDF app descriptor instead of
       # grepping for it. In a factory image the app starts at 0x10000 and opens
@@ -201,6 +200,51 @@ pages:
         echo "  $n app version is $ver"
       done
 
+      # Keep-settings parts. A web flash of the factory image rewrites the whole
+      # chip, settings partition (nvs, 0x9000) included, so WiFi, clocks and
+      # pools are lost whether or not the user ticks "erase". The *-update
+      # manifests write only the app (0x10000), the web UI (0x410000) and a
+      # blank otadata (0xF10000), and never touch nvs.
+      #
+      # Each part is checked against SHA256SUMS like everything else, and then
+      # against the factory image it belongs with: it must equal that image's
+      # bytes at its offset. That ties it to an image whose identity was just
+      # proven above, so a stale app or a mismatched www cannot ride along on
+      # a valid checksum.
+      same_as_slice() { # part factory offset
+        tail -c +$(( $3 + 1 )) "$2" | head -c "$(wc -c < "$1")" | cmp -s - "$1"
+      }
+      # otadata blanked to 0xFF is "no OTA slot chosen", which makes the
+      # bootloader boot the app just written at 0x10000. It is what ESP-IDF's
+      # own ota_data_initial.bin contains. Generated rather than released, and
+      # then checked against each factory image so a layout change fails here.
+      ota=public/firmware/$tag/ota_data_initial.bin
+      head -c 8192 /dev/zero | tr '\000' '\377' > "$ota"
+      for f in $paths; do
+        same_as_slice "$ota" "$f" $((0xF10000)) \
+          || { echo "$(basename "$f") has something other than blank otadata at 0xF10000; refusing to build update manifests"; exit 1; }
+      done
+      # part : family dir : factory image(s) it must match : offset
+      for spec in \
+          "esp-miner.bin:BitAxe:esp-miner-factory.bin:$((0x10000))" \
+          "www.bin:BitAxe:esp-miner-factory.bin:$((0x410000))" \
+          "esp-miner-nerdaxe.bin:NerdAxe:esp-miner-factory-nerdaxe.bin:$((0x10000))" \
+          "esp-miner-NerdAxeGamma.bin:NerdAxe:esp-miner-factory-nerdaxegamma.bin:$((0x10000))" \
+          "www-nerdaxe.bin:NerdAxe:esp-miner-factory-nerdaxe.bin,esp-miner-factory-nerdaxegamma.bin:$((0x410000))"; do
+        n=${spec%%:*}; r=${spec#*:}; d=${r%%:*}; r=${r#*:}; facs=${r%%:*}; off=${r#*:}
+        f=public/firmware/$tag/$d/$n
+        fetch "$n" "$f" || { echo "could not fetch $n from release $tag"; exit 1; }
+        want=$(awk -v n="$n" '$2 == n || $2 == "*" n { print $1; exit }' sums.txt)
+        [ -n "$want" ] || { echo "$n is not listed in SHA256SUMS"; exit 1; }
+        [ "$want" = "$(sha256sum "$f" | cut -d' ' -f1)" ] || { echo "$n does not match SHA256SUMS"; exit 1; }
+        for fac in $(echo "$facs" | tr ',' ' '); do
+          same_as_slice "$f" "public/firmware/$tag/$d/$fac" "$off" \
+            || { echo "$n is not the same bytes as $fac at offset $off; refusing to serve it"; exit 1; }
+        done
+        echo "  $n verified, and identical to $facs at $off"
+      done
+      rm -f sums.txt
+
       # The committed manifests carry the untagged path; the tag is inserted
       # here, alongside the version, so the two can never disagree.
       #
@@ -221,7 +265,7 @@ pages:
       # startswith/ltrimstr rather than a regex sub, and error() rather than a
       # quiet no-op: if the committed path shape ever changes, this should stop
       # the pipeline, not publish a manifest pointing somewhere arbitrary.
-      manifests="public/manifest-bitaxe.json public/manifest-nerdaxe.json public/manifest-nerdaxegamma.json"
+      manifests="public/manifest-bitaxe.json public/manifest-nerdaxe.json public/manifest-nerdaxegamma.json public/manifest-bitaxe-update.json public/manifest-nerdaxe-update.json public/manifest-nerdaxegamma-update.json"
       for m in $manifests; do
         jq --arg v "$tag" '
           .version = $v

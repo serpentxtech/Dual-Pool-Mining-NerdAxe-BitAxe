@@ -257,6 +257,20 @@ hard-refresh fixes it. That does not shorten the window. The one way the previou
 release can still flash is a browser that itself downloaded the previous image
 inside those ten minutes and flashes again before reloading.
 
+**Two buttons per device.** A factory image covers the whole chip, settings
+partition (nvs at `0x9000`) included, so flashing one resets WiFi, clocks and
+pools whether or not the user ticks "erase". The `*-update` manifests write
+only the app at `0x10000`, the web UI at `0x410000` and a blank (`0xFF`)
+otadata at `0xF10000`, which makes the bootloader boot the new app instead of
+an older OTA slot, and never touch nvs. The job fetches those parts from the
+release, checks them against `SHA256SUMS`, and requires each to be
+byte-identical to its factory image at that offset, so the release's
+OTA assets must come from the same build as its factory image (already required, see section 3).
+
+They set `new_install_prompt_erase`, because without it esp-web-tools erases
+the whole chip first. The user then gets an "Erase device" checkbox,
+unticked by default; the page tells them to leave it so. A BitAxe erased that way has no board profile and will not start until it gets a fresh install.
+
 What the site contains is decided by the job, not by `docs/`: it copies
 `index.html`, the manifest(s) and `vendor/` only, so design notes or anything else
 placed in `docs/` never reach the flasher's origin.

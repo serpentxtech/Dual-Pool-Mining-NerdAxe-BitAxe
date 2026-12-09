@@ -52,6 +52,11 @@
     .warn { border-left-color: #ffb020; background: #201d13; }
     .muted { color: #7f8db0; font-size: 0.9rem; }
     .unsupported { display: none; color: #ff9aa2; font-size: 0.85rem; }
+    .card .fresh { margin-top: 14px; padding-top: 12px; border-top: 1px solid #2a3550; }
+    button.secondary {
+      cursor: pointer; border: 1px solid #4c8dff; border-radius: 8px; padding: 7px 14px;
+      font-size: 0.82rem; font-weight: 600; color: #9cc0ff; background: transparent;
+    }
   </style>
 </head>
 <body>
@@ -64,33 +69,54 @@
       <div class="card">
         <h3>BitAxe</h3>
         <p class="chip">Bitaxe Gamma &middot; BM1370 &middot; ESP32-S3</p>
-        <esp-web-install-button manifest="./manifest-bitaxe.json">
-          <button class="activate" slot="activate">Connect &amp; Flash</button>
+        <esp-web-install-button manifest="./manifest-bitaxe-update.json">
+          <button class="activate" slot="activate">Update &mdash; keep settings</button>
           <span slot="unsupported" class="unsupported">Use Chrome or Edge on desktop.</span>
           <span slot="not-allowed" class="unsupported">Needs an https page + serial permission.</span>
         </esp-web-install-button>
-        <p class="what">Flashes the <code>SerpentX-DualPool</code> factory image.</p>
+        <div class="fresh">
+          <esp-web-install-button manifest="./manifest-bitaxe.json">
+            <button class="secondary" slot="activate">Fresh install / recovery</button>
+            <span slot="unsupported" class="unsupported">Use Chrome or Edge on desktop.</span>
+            <span slot="not-allowed" class="unsupported">Needs an https page + serial permission.</span>
+          </esp-web-install-button>
+        </div>
+        <p class="what">For a <strong>Bitaxe Gamma</strong> (board 601) with a <strong>BM1370</strong> ASIC.</p>
       </div>
 
       <div class="card">
         <h3>NerdAxe</h3>
         <p class="chip">Original NerdAxe &middot; BM1366 &middot; ESP32-S3</p>
-        <esp-web-install-button manifest="./manifest-nerdaxe.json">
-          <button class="activate" slot="activate">Connect &amp; Flash</button>
+        <esp-web-install-button manifest="./manifest-nerdaxe-update.json">
+          <button class="activate" slot="activate">Update &mdash; keep settings</button>
           <span slot="unsupported" class="unsupported">Use Chrome or Edge on desktop.</span>
           <span slot="not-allowed" class="unsupported">Needs an https page + serial permission.</span>
         </esp-web-install-button>
+        <div class="fresh">
+          <esp-web-install-button manifest="./manifest-nerdaxe.json">
+            <button class="secondary" slot="activate">Fresh install / recovery</button>
+            <span slot="unsupported" class="unsupported">Use Chrome or Edge on desktop.</span>
+            <span slot="not-allowed" class="unsupported">Needs an https page + serial permission.</span>
+          </esp-web-install-button>
+        </div>
         <p class="what">For the original NerdAxe with a <strong>BM1366</strong> ASIC.</p>
       </div>
 
       <div class="card">
         <h3>NerdAxe Gamma</h3>
         <p class="chip">NerdAxe Gamma &middot; BM1370 &middot; ESP32-S3</p>
-        <esp-web-install-button manifest="./manifest-nerdaxegamma.json">
-          <button class="activate" slot="activate">Connect &amp; Flash</button>
+        <esp-web-install-button manifest="./manifest-nerdaxegamma-update.json">
+          <button class="activate" slot="activate">Update &mdash; keep settings</button>
           <span slot="unsupported" class="unsupported">Use Chrome or Edge on desktop.</span>
           <span slot="not-allowed" class="unsupported">Needs an https page + serial permission.</span>
         </esp-web-install-button>
+        <div class="fresh">
+          <esp-web-install-button manifest="./manifest-nerdaxegamma.json">
+            <button class="secondary" slot="activate">Fresh install / recovery</button>
+            <span slot="unsupported" class="unsupported">Use Chrome or Edge on desktop.</span>
+            <span slot="not-allowed" class="unsupported">Needs an https page + serial permission.</span>
+          </esp-web-install-button>
+        </div>
         <p class="what">For the NerdAxe <strong>Gamma</strong> with a <strong>BM1370</strong> ASIC.</p>
       </div>
     </div>
@@ -103,16 +129,26 @@
 
     <p class="muted" style="margin-top:16px;">
       Requires Chrome or Edge on desktop. Plug the miner in with a USB-C <em>data</em> cable, pick the
-      right device above, click <strong>Connect &amp; Flash</strong>, choose the serial port, and confirm.
-      This does a full flash at <code>0x0</code>.
+      right device above, click a button, choose the serial port, and confirm.
     </p>
 
+    <h2>Which button?</h2>
+    <div class="note">
+      <strong>Update &mdash; keep settings</strong> is for a miner that already works. It writes only the
+      firmware and the web interface, so your <strong>WiFi, clocks, fan settings and pools are kept</strong>
+      and the miner comes back at its usual address. When asked whether to erase the device,
+      <strong>leave &ldquo;Erase device&rdquo; unticked</strong>: ticking it wipes everything, and a BitAxe
+      wiped that way will not start until it is given a fresh install.
+    </div>
+
     <div class="note warn">
-      <strong>After flashing, the miner drops off your network &mdash; this is normal.</strong> A full flash
-      erases saved settings, including WiFi, so the device will <em>not</em> return at its old IP. It boots
-      into a temporary setup access point (an open network named like <code>Bitaxe_xxxx</code> or
-      <code>NerdAxe_xxxx</code>). Join that AP from a phone or laptop, use the setup page to connect the
-      miner to your WiFi, then open its web UI. This is expected, not a brick.
+      <strong>Fresh install / recovery</strong> rewrites the whole chip and resets every setting, including
+      WiFi. Use it for a new board, one running other firmware, or one that will not boot. Afterwards the
+      miner is <em>not</em> on your network: it starts a setup WiFi network named like
+      <code>Bitaxe_xxxx</code> or <code>NerdAxe_xxxx</code> and shows the name on its screen. Join it from a
+      phone or laptop, open <code>http://192.168.4.1</code>, and enter your WiFi details; it then joins your
+      network. Re-enter your pools and tuning in its web UI. A BitAxe restarts at safe default clocks
+      (425&nbsp;MHz, 1050&nbsp;mV, fan 100%).
     </div>
 
     <h2>Set up dual mining</h2>
@@ -126,7 +162,7 @@
     </ul>
 
     <div class="note">
-      <strong>Already running the firmware?</strong> You don't need this page. Update over the air instead:
+      <strong>Already on your network?</strong> You don't even need a cable. Update over the air instead:
       open your device's web UI &rarr; firmware update, and upload <em>both</em> files for your
       model (this keeps your config). Get them from
       <a href="https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases/permalink/latest">the latest release</a>:

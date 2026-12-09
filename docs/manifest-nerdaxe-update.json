@@ -1,0 +1,24 @@
+{
+  "name": "NerdAxe Dual-Pool (SerpentX), keep settings",
+  "version": "unreleased",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "./firmware/NerdAxe/esp-miner-nerdaxe.bin",
+          "offset": 65536
+        },
+        {
+          "path": "./firmware/NerdAxe/www-nerdaxe.bin",
+          "offset": 4259840
+        },
+        {
+          "path": "./firmware/ota_data_initial.bin",
+          "offset": 15794176
+        }
+      ]
+    }
+  ]
+}
