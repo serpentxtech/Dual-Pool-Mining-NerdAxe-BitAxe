@@ -10,8 +10,8 @@ There are two version files and they move independently:
 
 | file | firmware | current line |
 |---|---|---|
-| `BitAxe-ESP-Miner/version.txt` | BitAxe (AxeOS) | `SerpentX-DualPool-1.12` |
-| `NerdAxe-ESP-Miner/version.txt` | NerdAxe (NerdOS) | `SerpentX-DualPool-1.12` |
+| `BitAxe-ESP-Miner/version.txt` | BitAxe (AxeOS) | `SerpentX-DualPool-1.13` |
+| `NerdAxe-ESP-Miner/version.txt` | NerdAxe (NerdOS) | `SerpentX-DualPool-1.13` |
 
 Bump in the same commit as the code. Shipping changed code under a version
 string that already shipped makes field reports impossible to interpret, and it
