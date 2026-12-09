@@ -64,12 +64,12 @@ describe('GithubUpdateService', () => {
     service.getReleases().subscribe(r => (out = r));
 
     httpMock.expectOne(r => r.url.includes('/releases'))
-      .flush([gitlabRelease('NerdAxe-1.7')]);
+      .flush([gitlabRelease('SerpentX-DualPool-1.12')]);
 
     expect(out.length).toBe(1);
     const r = out[0];
-    expect(r.tag_name).toBe('NerdAxe-1.7');
-    expect(r.body).toBe('notes for NerdAxe-1.7');            // <- description
+    expect(r.tag_name).toBe('SerpentX-DualPool-1.12');
+    expect(r.body).toBe('notes for SerpentX-DualPool-1.12');            // <- description
     expect(r.published_at).toBe('2026-12-06T05:07:18.426Z');  // <- released_at
     expect(r.id).toEqual(jasmine.any(Number));
     expect(r.assets.length).toBe(1);
@@ -84,18 +84,18 @@ describe('GithubUpdateService', () => {
     let stable: GithubRelease[] = [];
     service.getReleases(false).subscribe(r => (stable = r));
     httpMock.expectOne(r => r.url.includes('/releases')).flush([
-      gitlabRelease('NerdAxe-1.7'),
-      gitlabRelease('NerdAxe-1.8-rc1'),
+      gitlabRelease('SerpentX-DualPool-1.12'),
+      gitlabRelease('SerpentX-DualPool-1.13-rc1'),
     ]);
-    expect(stable.map(r => r.tag_name)).toEqual(['NerdAxe-1.7']);
+    expect(stable.map(r => r.tag_name)).toEqual(['SerpentX-DualPool-1.12']);
 
     let pre: GithubRelease[] = [];
     service.getReleases(true).subscribe(r => (pre = r));
     httpMock.expectOne(r => r.url.includes('/releases')).flush([
-      gitlabRelease('NerdAxe-1.7'),
-      gitlabRelease('NerdAxe-1.8-rc1'),
+      gitlabRelease('SerpentX-DualPool-1.12'),
+      gitlabRelease('SerpentX-DualPool-1.13-rc1'),
     ]);
-    expect(pre.map(r => r.tag_name)).toEqual(['NerdAxe-1.8-rc1']);
+    expect(pre.map(r => r.tag_name)).toEqual(['SerpentX-DualPool-1.13-rc1']);
   });
 
   it('flags the newest stable release as latest without a second request', () => {
@@ -103,8 +103,8 @@ describe('GithubUpdateService', () => {
     service.getReleases().subscribe(r => (out = r));
     // GitLab returns releases newest-first; only this one request is made.
     httpMock.expectOne(r => r.url.includes('/releases')).flush([
-      gitlabRelease('NerdAxe-1.7'),
-      gitlabRelease('NerdAxe-1.6'),
+      gitlabRelease('SerpentX-DualPool-1.12'),
+      gitlabRelease('SerpentX-DualPool-1.11'),
     ]);
     expect(out.map(r => !!r.isLatest)).toEqual([true, false]);
   });
@@ -114,7 +114,7 @@ describe('GithubUpdateService', () => {
     for (let i = 0; i < 2; i++) {
       service.getReleases().subscribe(r => ids.push(r[0].id));
       httpMock.expectOne(r => r.url.includes('/releases'))
-        .flush([gitlabRelease('NerdAxe-1.7')]);
+        .flush([gitlabRelease('SerpentX-DualPool-1.12')]);
     }
     expect(ids[0]).toBe(ids[1]);
   });
@@ -123,8 +123,29 @@ describe('GithubUpdateService', () => {
     let out: GithubRelease[] = [];
     service.getReleases().subscribe(r => (out = r));
     httpMock.expectOne(r => r.url.includes('/releases'))
-      .flush([gitlabRelease('NerdAxe-1.7', { assets: {}, description: null })]);
+      .flush([gitlabRelease('SerpentX-DualPool-1.12', { assets: {}, description: null })]);
     expect(out[0].assets).toEqual([]);
     expect(out[0].body).toBe('');
+  });
+  describe('compareVersions', () => {
+    it('compares the major number of a real tag', () => {
+      expect(service.compareVersions('SerpentX-DualPool-1.12', 'SerpentX-DualPool-2.0')).toBe(-1);
+      expect(service.compareVersions('SerpentX-DualPool-2.0', 'SerpentX-DualPool-1.12')).toBe(1);
+    });
+
+    it('orders minors numerically, not as text', () => {
+      expect(service.compareVersions('SerpentX-DualPool-1.9', 'SerpentX-DualPool-1.12')).toBe(-1);
+      expect(service.compareVersions('SerpentX-DualPool-1.12', 'SerpentX-DualPool-1.11')).toBe(1);
+    });
+
+    it('treats equal versions as equal, and ignores a prerelease suffix', () => {
+      expect(service.compareVersions('SerpentX-DualPool-1.12', 'SerpentX-DualPool-1.12')).toBe(0);
+      expect(service.compareVersions('SerpentX-DualPool-1.13-rc1', 'SerpentX-DualPool-1.12')).toBe(1);
+    });
+
+    it('still handles a v-prefixed tag', () => {
+      expect(service.compareVersions('v0.1.11', 'v0.1.10')).toBe(1);
+      expect(service.compareVersions('v0.1.9', 'v0.1.10')).toBe(-1);
+    });
   });
 });
