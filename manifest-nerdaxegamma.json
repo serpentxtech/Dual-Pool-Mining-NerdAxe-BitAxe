@@ -1,0 +1,16 @@
+{
+  "name": "NerdAxe Gamma Dual-Pool (SerpentX)",
+  "version": "SerpentX-DualPool-1.13",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "./firmware/SerpentX-DualPool-1.13/NerdAxe/esp-miner-factory-nerdaxegamma.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

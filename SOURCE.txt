@@ -1,0 +1,12 @@
+Firmware release SerpentX-DualPool-1.13
+
+The firmware files on this site are the files of that release, unchanged.
+ota_data_initial.bin is not in the release: it is 8 KB of blank (0xFF) data
+that makes the miner start the newly written firmware.
+Release page: https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/releases/SerpentX-DualPool-1.13
+
+Source code, commit 6c6bbd80cfc4d0459f4d897057919e070fdebd79 (tag SerpentX-DualPool-1.13):
+  https://github.com/serpentxtech/Dual-Pool-Mining-NerdAxe-BitAxe/tree/SerpentX-DualPool-1.13
+  https://gitlab.com/decentralized-mining/Dual-Pool-Mining-NerdAxe-BitAxe/-/tree/SerpentX-DualPool-1.13
+
+License: GNU General Public License version 3. The full text is in LICENSE.
